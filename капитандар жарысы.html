@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Капитандар Жарысы</title>
+    <!-- Математикалық формулалар үшін -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: var(--dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #ff9f43, #ff6b6b);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .score-box {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .timer-track {
+            height: 6px;
+            background-color: #eee;
+            width: 100%;
+        }
+
+        .timer-bar {
+            height: 100%;
+            background-color: var(--danger);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .content {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .category-badge {
+            background-color: var(--light);
+            color: var(--primary);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            color: var(--dark);
+        }
+
+        .visual-area {
+            margin: 20px auto;
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 800px;
+        }
+
+        .cube {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(-20deg) rotateY(45deg);
+        }
+
+        .face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border: 2px solid rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            opacity: 0.9;
+        }
+
+        .front  { background: rgba(52, 152, 219, 0.9); transform: translateZ(40px); }
+        .back   { background: rgba(52, 152, 219, 0.9); transform: rotateY(180deg) translateZ(40px); }
+        .right  { background: rgba(46, 204, 113, 0.9); transform: rotateY(90deg) translateZ(40px); }
+        .left   { background: rgba(46, 204, 113, 0.9); transform: rotateY(-90deg) translateZ(40px); }
+        .top    { background: rgba(155, 89, 182, 0.9); transform: rotateX(90deg) translateZ(40px); }
+        .bottom { background: rgba(241, 196, 15, 0.9); transform: rotateX(-90deg) translateZ(40px); }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background-color: var(--light);
+            border: 2px solid transparent;
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--dark);
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #dfe6e9;
+            transform: translateY(-2px);
+        }
+
+        .option-btn.correct {
+            background-color: var(--success);
+            color: white;
+            border-color: #27ae60;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--danger);
+            color: white;
+            border-color: #c0392b;
+        }
+
+        .feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: left;
+            display: none;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .feedback.success {
+            background-color: #d4edda;
+            border-left: 5px solid var(--success);
+            color: #155724;
+        }
+
+        .feedback.error {
+            background-color: #f8d7da;
+            border-left: 5px solid var(--danger);
+            color: #721c24;
+        }
+
+        .next-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            display: none;
+            transition: background 0.3s;
+        }
+
+        .next-btn:hover {
+            background-color: #2980b9;
+        }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <h1>🧠 Капитандар Жарысы</h1>
+        <div class="score-box">Ұпай: <span id="score">0</span></div>
+    </div>
+    
+    <div class="timer-track">
+        <div id="timer-bar" class="timer-bar"></div>
+    </div>
+
+    <div class="content" id="game-area">
+        <!-- Сұрақтар осы жерге шығады -->
+    </div>
+
+    <div style="text-align: center;">
+        <button id="next-btn" class="next-btn" onclick="nextQuestion()">Келесі сұрақ ➡️</button>
+    </div>
+</div>
+
+<script>
+    // --- СҰРАҚТАР БАЗАСЫ (7 сұрақ) ---
+    const allQuestions = [
+        {
+            category: "Кеңістіктік логика",
+            text: "Суреттегі кубтың үш жағы көрсетілген. Егер осы кубты қағаз қорапша етіп жайып салсақ (развертка), төмендегі тұжырымдардың қайсысы ақиқат?",
+            visual: `<div class="cube"><div class="face front">А</div><div class="face right">B</div><div class="face top">C</div></div>`,
+            options: [
+                "А және В жақтары бір-біріне қарама-қарсы",
+                "А, В және С жақтары бір ортақ төбеде кездеседі",
+                "С жағы А жағының астында орналасады",
+                "В жағы С жағымен жанаспайды"
+            ],
+            correct: 1,
+            explanation: "<strong>Дұрыс!</strong> Кубтың кез келген бұрышында (төбесінде) әрқашан үш жақ қиылысады."
+        },
+        {
+            category: "Геометрия",
+            text: "Тікбұрышты үшбұрыштың екі катеті берілген: $a = 6$ см және $b = 8$ см. Пифагор теоремасын қолданып, гипотенузаны ($c$) табыңыз.",
+            visual: null,
+            options: [
+                "10 см",
+                "12 см",
+                "14 см",
+                "9 см"
+            ],
+            correct: 0,
+            explanation: "<strong>Дұрыс!</strong> $c = \\sqrt{6^2 + 8^2} = \\sqrt{36 + 64} = \\sqrt{100} = 10$."
+        },
+        {
+            category: "Ықтималдық",
+            text: "Екі ойын сүйегі лақтырылды. Қосындысы дәл <b>7</b>-ге тең болу ықтималдығын табыңыз.",
+            visual: null,
+            options: [
+                "1/6",
+                "1/12",
+                "1/36",
+                "1/7"
+            ],
+            correct: 0,
+            explanation: "<strong>Дұрыс!</strong> Барлық нәтиже: 36. Қосындысы 7 болатын жұптар: 6 дана. $6/36 = 1/6$."
+        },
+        {
+            category: "Геометрия",
+            text: "Екі параллель түзу қиушымен қиылысқанда, ішкі айқыш бұрыштардың бірі <b>45°</b> болса, екіншісі неге тең?",
+            visual: null,
+            options: [
+                "135°",
+                "90°",
+                "45°",
+                "60°"
+            ],
+            correct: 2,
+            explanation: "<strong>Дұрыс!</strong> Параллель түзулерде ішкі айқыш бұрыштар өзара тең болады."
+        },
+        {
+            category: "Логика",
+            text: "Сандар тізбегіндегі заңдылықты анықтап, келесі санды табыңыз: <br><b>2, 6, 12, 20, ...</b>",
+            visual: null,
+            options: [
+                "28",
+                "30",
+                "32",
+                "24"
+            ],
+            correct: 1,
+            explanation: "<strong>Дұрыс!</strong> Айырмалар: +4, +6, +8... Келесісі +10. $20+10=30$."
+        },
+        {
+            category: "Стереометрия",
+            text: "Табанының қабырғасы 3 см шаршы және биіктігі 10 см призманың көлемін табыңыз.",
+            visual: null,
+            options: [
+                "30 см³",
+                "60 см³",
+                "90 см³",
+                "100 см³"
+            ],
+            correct: 2,
+            explanation: "<strong>Дұрыс!</strong> $V = S_{табан} \\times h = (3\\times3) \\times 10 = 90$."
+        },
+        {
+            category: "Алгебра",
+            text: "Егер:<br> 🔺 + 🔺 + 🔺 = 30<br> 🔺 + 🟥 = 18<br> 🟥 - ⚪ = 2<br> Онда <b>🔺 + 🟥 + ⚪ = ?</b>",
+            visual: null,
+            options: [
+                "20",
+                "22",
+                "24",
+                "26"
+            ],
+            correct: 2,
+            explanation: "<strong>Дұрыс!</strong> 🔺=10, 🟥=8, ⚪=6. Қосынды: $10+8+6=24$."
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 60;
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function initGame() {
+        currentQuestions = [...allQuestions];
+        shuffle(currentQuestions);
+        currentIndex = 0;
+        score = 0;
+        document.getElementById('score').innerText = score;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = currentQuestions[currentIndex];
+        const gameArea = document.getElementById('game-area');
+        const nextBtn = document.getElementById('next-btn');
+        
+        gameArea.innerHTML = '';
+        nextBtn.style.display = 'none';
+        resetTimer();
+
+        let visualHtml = qData.visual ? `<div class="visual-area">${qData.visual}</div>` : '';
+
+        let optionsHtml = '';
+        qData.options.forEach((opt, index) => {
+            optionsHtml += `<button class="option-btn" onclick="checkAnswer(this, ${index})">${opt}</button>`;
+        });
+
+        gameArea.innerHTML = `
+            <span class="category-badge">${qData.category}</span>
+            <div class="question-text">${qData.text}</div>
+            ${visualHtml}
+            <div class="options-grid">
+                ${optionsHtml}
+            </div>
+            <div id="feedback" class="feedback"></div>
+        `;
+
+        if (window.MathJax) {
+            MathJax.typesetPromise();
+        }
+
+        startTimer();
+    }
+
+    function startTimer() {
+        timeLeft = 60;
+        const timerBar = document.getElementById('timer-bar');
+        timerBar.style.width = '100%';
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            const percentage = (timeLeft / 60) * 100;
+            timerBar.style.width = percentage + '%';
+
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                timeOut();
+            }
+        }, 1000);
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        document.getElementById('timer-bar').style.width = '100%';
+    }
+
+    function timeOut() {
+        const feedback = document.getElementById('feedback');
+        const buttons = document.querySelectorAll('.option-btn');
+        const qData = currentQuestions[currentIndex];
+        
+        buttons.forEach(btn => btn.disabled = true);
+        
+        feedback.className = 'feedback error';
+        feedback.innerHTML = `<strong>⏰ Уақыт бітті!</strong><br>Дұрыс жауап: ${qData.options[qData.correct]}<br>${qData.explanation}`;
+        feedback.style.display = 'block';
+        
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function checkAnswer(btn, selectedIndex) {
+        clearInterval(timer);
+        
+        const qData = currentQuestions[currentIndex];
+        const buttons = document.querySelectorAll('.option-btn');
+        const feedback = document.getElementById('feedback');
+        
+        buttons.forEach(b => b.disabled = true);
+        
+        if (selectedIndex === qData.correct) {
+            btn.classList.add('correct');
+            score += 10;
+            document.getElementById('score').innerText = score;
+            
+            feedback.className = 'feedback success';
+            feedback.innerHTML = `<strong>✅ Дұрыс!</strong><br>${qData.explanation}`;
+            feedback.style.display = 'block';
+        } else {
+            btn.classList.add('wrong');
+            buttons[qData.correct].classList.add('correct');
+            
+            feedback.className = 'feedback error';
+            feedback.innerHTML = `<strong>❌ Қате!</strong><br>Дұрыс жауап: ${qData.options[qData.correct]}<br>${qData.explanation}`;
+            feedback.style.display = 'block';
+        }
+        
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            endGame();
+        }
+    }
+
+    function endGame() {
+        const gameArea = document.getElementById('game-area');
+        const nextBtn = document.getElementById('next-btn');
+        
+        gameArea.innerHTML = `
+            <h2>Ойын аяқталды! 🎉</h2>
+            <p style="font-size: 1.5rem;">Сіздің ұпайыңыз: <strong>${score}</strong></p>
+            <p>Барлық сұрақтар шешілді.</p>
+            <button class="next-btn" style="display:inline-block" onclick="location.reload()">Қайта ойнау</button>
+        `;
+        nextBtn.style.display = 'none';
+        resetTimer();
+    }
+
+    // Ойынды бастау
+    initGame();
+</script>
+
+</body>
+</html>
